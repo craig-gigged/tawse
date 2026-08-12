@@ -1,0 +1,11 @@
+# Robots.txt for Tawse ITM
+# https://www.tawse-itm.co.uk
+
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://www.tawse-itm.co.uk/sitemap.xml
+
+# Disallow admin/dev files
+Disallow: /.github/

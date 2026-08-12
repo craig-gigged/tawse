@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initScrollEffects();
     initContactForm();
     initAnimations();
+    initSlideshow();
+    initHeroSlideshow();
 });
 
 /**
@@ -33,8 +35,25 @@ function initNavigation() {
         navClose.addEventListener('click', closeMenu);
     }
 
-    // Close menu when clicking a link
+    // Close menu when clicking a link (except dropdown parent)
     navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            const parentItem = link.closest('.nav__item--dropdown');
+
+            // Handle mobile dropdown toggle
+            if (parentItem && window.innerWidth <= 768) {
+                e.preventDefault();
+                parentItem.classList.toggle('active');
+                return;
+            }
+
+            closeMenu();
+        });
+    });
+
+    // Close dropdown when clicking a dropdown link on mobile
+    const dropdownLinks = document.querySelectorAll('.nav__dropdown-link');
+    dropdownLinks.forEach(link => {
         link.addEventListener('click', closeMenu);
     });
 
@@ -187,13 +206,16 @@ function validateInput(input) {
 }
 
 function simulateFormSubmission(data) {
-    return new Promise((resolve, reject) => {
-        // Simulate API call delay
-        setTimeout(() => {
-            // Log form data (replace with actual submission logic)
-            console.log('Form submitted:', data);
-            resolve();
-        }, 1500);
+    return fetch('https://formspree.io/f/maqdrgpj', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify(data)
+    }).then(response => {
+        if (!response.ok) throw new Error('Form submission failed');
+        return response.json();
     });
 }
 
@@ -385,6 +407,142 @@ function animateCounter(element) {
 }
 
 /**
+ * Slideshow Module
+ */
+function initSlideshow() {
+    const slideshow = document.querySelector('.slideshow');
+    if (!slideshow) return;
+
+    const slides = slideshow.querySelectorAll('.slideshow__slide');
+    const prevBtn = slideshow.querySelector('.slideshow__btn--prev');
+    const nextBtn = slideshow.querySelector('.slideshow__btn--next');
+    const currentDisplay = slideshow.querySelector('.slideshow__current');
+    const totalDisplay = slideshow.querySelector('.slideshow__total');
+
+    let currentIndex = 0;
+    let autoPlayInterval;
+    const autoPlayDelay = 5000; // 5 seconds
+
+    // Update total count
+    if (totalDisplay) {
+        totalDisplay.textContent = slides.length;
+    }
+
+    function showSlide(index) {
+        // Handle wrap around
+        if (index >= slides.length) index = 0;
+        if (index < 0) index = slides.length - 1;
+
+        // Update active slide
+        slides.forEach((slide, i) => {
+            slide.classList.toggle('active', i === index);
+        });
+
+        currentIndex = index;
+
+        // Update counter
+        if (currentDisplay) {
+            currentDisplay.textContent = currentIndex + 1;
+        }
+    }
+
+    function nextSlide() {
+        showSlide(currentIndex + 1);
+    }
+
+    function prevSlide() {
+        showSlide(currentIndex - 1);
+    }
+
+    function startAutoPlay() {
+        stopAutoPlay();
+        autoPlayInterval = setInterval(nextSlide, autoPlayDelay);
+    }
+
+    function stopAutoPlay() {
+        if (autoPlayInterval) {
+            clearInterval(autoPlayInterval);
+        }
+    }
+
+    // Event listeners
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+            prevSlide();
+            startAutoPlay(); // Reset timer on manual navigation
+        });
+    }
+
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            nextSlide();
+            startAutoPlay(); // Reset timer on manual navigation
+        });
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+        // Only if slideshow is in viewport
+        const rect = slideshow.getBoundingClientRect();
+        const inViewport = rect.top < window.innerHeight && rect.bottom > 0;
+
+        if (inViewport) {
+            if (e.key === 'ArrowLeft') {
+                prevSlide();
+                startAutoPlay();
+            } else if (e.key === 'ArrowRight') {
+                nextSlide();
+                startAutoPlay();
+            }
+        }
+    });
+
+    // Pause on hover
+    slideshow.addEventListener('mouseenter', stopAutoPlay);
+    slideshow.addEventListener('mouseleave', startAutoPlay);
+
+    // Touch/swipe support
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    slideshow.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+        stopAutoPlay();
+    }, { passive: true });
+
+    slideshow.addEventListener('touchend', (e) => {
+        touchEndX = e.changedTouches[0].screenX;
+        handleSwipe();
+        startAutoPlay();
+    }, { passive: true });
+
+    function handleSwipe() {
+        const swipeThreshold = 50;
+        const diff = touchStartX - touchEndX;
+
+        if (Math.abs(diff) > swipeThreshold) {
+            if (diff > 0) {
+                nextSlide(); // Swipe left = next
+            } else {
+                prevSlide(); // Swipe right = prev
+            }
+        }
+    }
+
+    // Start autoplay
+    startAutoPlay();
+
+    // Pause when page is not visible
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            stopAutoPlay();
+        } else {
+            startAutoPlay();
+        }
+    });
+}
+
+/**
  * Utility Functions
  */
 
@@ -407,4 +565,21 @@ function throttle(func, limit = 100) {
             setTimeout(() => inThrottle = false, limit);
         }
     };
+}
+
+/**
+ * Hero Background Slideshow
+ */
+function initHeroSlideshow() {
+    const slides = document.querySelectorAll('.hero__bg-slide');
+    if (slides.length <= 1) return;
+
+    let current = 0;
+    const interval = 5000; // 5 seconds per slide
+
+    setInterval(() => {
+        slides[current].classList.remove('active');
+        current = (current + 1) % slides.length;
+        slides[current].classList.add('active');
+    }, interval);
 }
