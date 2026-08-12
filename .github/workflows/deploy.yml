@@ -24,7 +24,7 @@ jobs:
           ssh-keygen -l -f ~/.ssh/deploy_key
 
           # Add host to known_hosts
-          ssh-keyscan -p 18765 ${{ secrets.SFTP_HOST }} >> ~/.ssh/known_hosts 2>/dev/null
+          ssh-keyscan -p 18765 ${{ secrets.SFTP_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
 
       - name: Test SSH Connection
         run: |
