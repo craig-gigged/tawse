@@ -39,4 +39,5 @@ jobs:
             --exclude='.gitignore' \
             --exclude='README.md' \
             --exclude='.DS_Store' \
+            --exclude='.well-known' \
             ./ ${{ secrets.SFTP_USERNAME }}@${{ secrets.SFTP_HOST }}:${{ secrets.SFTP_SERVER_DIR }}
