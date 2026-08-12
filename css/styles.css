@@ -246,7 +246,10 @@ input, textarea, select {
     backdrop-filter: blur(10px);
     z-index: 1000;
     transition: all var(--transition-base);
-    overflow: hidden;
+    /* overflow must stay visible so the desktop Services dropdown and the
+       mobile slide-in menu aren't clipped by the fixed-height header. The
+       hex ::before is inset to fill the header, so it never overflows. */
+    overflow: visible;
 }
 
 .header::before {
@@ -418,12 +421,6 @@ input, textarea, select {
 
 /* Mobile Navigation */
 @media (max-width: 768px) {
-    /* Header's backdrop-filter makes it a containing block for the fixed
-       nav menu; without this, overflow:hidden clips the slide-in panel. */
-    .header {
-        overflow: visible;
-    }
-
     .nav__menu {
         position: fixed;
         top: 0;
